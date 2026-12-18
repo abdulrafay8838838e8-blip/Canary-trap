@@ -84,5 +84,7 @@ def whoami(request: Request):
             "client_ip": clientIp,
             "origin": origin_of(clientIp),
             "server_ip": os.getenv("SERVER_IP", ""),
+            "x_real_ip": request.headers.get("x-real-ip", ""),
+            "x_forwarded_for": request.headers.get("x-forwarded-for", ""),
         },
     }
