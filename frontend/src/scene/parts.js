@@ -88,7 +88,8 @@ export function charpai(k, x, z, ry = 0) {
   })
 }
 
-// A skin stretched over rings of points. Each ring is a list of [x, y, z]. Used for curved towers and shells.
+// A skin stretched over rings of points. Each ring is a list of [x, y, z],
+// running clockwise when seen from above. Used for curved towers and shells.
 export function loft(rings, { closed = true, capTop = true } = {}) {
   const n = rings[0].length
   const pos = rings.flat(2)
@@ -98,10 +99,10 @@ export function loft(rings, { closed = true, capTop = true } = {}) {
     for (let j = 0; j < across; j++) {
       const a = i * n + j
       const b = i * n + ((j + 1) % n)
-      index.push(a, a + n, b, b, a + n, b + n)
+      index.push(a, b, a + n, b, b + n, a + n)
     }
   }
-  if (capTop) for (let j = 1; j < n - 1; j++) index.push((rings.length - 1) * n, (rings.length - 1) * n + j + 1, (rings.length - 1) * n + j)
+  if (capTop) for (let j = 1; j < n - 1; j++) index.push((rings.length - 1) * n, (rings.length - 1) * n + j, (rings.length - 1) * n + j + 1)
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
   g.setIndex(index)

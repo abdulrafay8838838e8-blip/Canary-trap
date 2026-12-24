@@ -1,5 +1,5 @@
 import { C } from '../kit.js'
-import { balcony, poplar } from '../parts.js'
+import { balcony, palm, poplar } from '../parts.js'
 
 function dormBaku(k) {
   // A sandstone student block with round corner balconies.
@@ -35,4 +35,32 @@ function dormBaku(k) {
   return [-0.9, 3.91, -0.3]
 }
 
-export default { dormBaku }
+function dormKl(k) {
+  // A tall white residence with green sun-screens and a sky garden.
+  k.box(4.3, 0.07, 3.8, 0xb9c0ac)
+  k.box(3.4, 0.7, 2.3, 0xd9dcd2, 0, 0.07, -0.4)
+  k.box(2.5, 0.42, 0.05, C.glass, 0, 0.2, 0.77)
+  k.box(2.7, 5.0, 1.6, C.white, 0, 0.77, -0.5)
+  for (let f = 0; f < 11; f++) {
+    const y = 0.86 + f * 0.44
+    if (f === 5) {
+      k.box(2.74, 0.44, 1.64, 0x5f7f86, 0, y, -0.5)
+      for (let i = 0; i < 6; i++) k.rock(0.17, i % 2 ? C.leaf : C.leafDark, -1.1 + i * 0.44, y + 0.16, 0.34, 1, i)
+      continue
+    }
+    for (let i = 0; i < 5; i++) {
+      const lit = (f * 3 + i * 2) % 7 === 0
+      k.box(0.36, 0.27, 0.04, lit ? C.warm : C.glass, -1.06 + i * 0.53, y + 0.06, 0.3)
+      if ((f + i) % 3 === 0) k.box(0.06, 0.34, 0.18, 0x5fa06a, -0.82 + i * 0.53, y + 0.03, 0.36)
+    }
+    k.box(2.8, 0.05, 1.7, 0xdde2da, 0, y - 0.05, -0.5)
+  }
+  k.box(2.86, 0.1, 1.76, 0x5fa06a, 0, 5.77, -0.5)
+  k.box(0.9, 0.5, 0.8, 0xd9dcd2, -0.7, 5.87, -0.6)
+  palm(k, -1.8, 1.35, 1.0)
+  palm(k, 1.8, 1.3, 0.9)
+  palm(k, 1.95, -1.3, 1.0)
+  return [0.6, 5.87, -0.1]
+}
+
+export default { dormBaku, dormKl }

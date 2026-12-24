@@ -8,8 +8,9 @@ import { Screen, labelTexture } from './screen.js'
 import lahoreRooms from './rooms/lahore.js'
 import cityRooms from './rooms/cities.js'
 import abroadRooms from './rooms/abroad.js'
+import hunzaRooms from './rooms/hunza.js'
 
-const ROOMS = { ...lahoreRooms, ...cityRooms, ...abroadRooms }
+const ROOMS = { ...lahoreRooms, ...cityRooms, ...abroadRooms, ...hunzaRooms }
 const W = 10.6
 const D = 9.4
 const FILES = ['Invoices', 'Photos', 'Payroll', 'Exams', 'Contacts']
@@ -22,7 +23,7 @@ function skyFor(country) {
   const now = new Date()
   const hour = (now.getUTCHours() + now.getUTCMinutes() / 60 + COUNTRIES[country].utcOffset) % 24
   if (hour >= 6.8 && hour < 17) return { sky: 0xa9cdd8, sun: 2.5, warm: 0xfff3e0, light: 2.1, night: false }
-  if (hour >= 5.4 && hour < 19) return { sky: 0xe6b48a, sun: 2.5, warm: 0xffe6c6, light: 2.0, night: false }
+  if (hour >= 5.6 && hour < 18.5) return { sky: 0xe6b48a, sun: 2.5, warm: 0xffe6c6, light: 2.0, night: false }
   return { sky: 0x1f3d4c, sun: 2.1, warm: 0xffe8cb, light: 1.85, night: true }
 }
 
@@ -41,7 +42,7 @@ export default class RoomLevel extends Level {
     const s = getStation(view.stationId)
     this.station = s
     this.country = cityOf(s.id).country
-    this.look = ROOMS[s.room] ?? ROOMS.home
+    this.look = ROOMS[s.room]
     this.sky = skyFor(this.country)
     this.home = { target: [-0.15, 0.95, 0.15], yaw: 0.4, pitch: 0.55, w: 15.8, h: 11.9 }
     this.limits = { yaw: [-0.55, 0.75], pitch: [0.22, 1.2], zoom: [0.35, 1.2] }
@@ -53,7 +54,6 @@ export default class RoomLevel extends Level {
     this.computer()
     this.files()
     if (s.isCanary) this.trap()
-    this.look.live?.(this)
     this.reach = s.isCanary ? 0.8 : 1
     this.setOutcome(state.results[s.id] ?? null)
   }

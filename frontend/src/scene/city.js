@@ -6,16 +6,20 @@ import { Level, cableCurve, cableMesh } from './level.js'
 import { car, poplar, palm, tree } from './parts.js'
 import lahoreHouses from './houses/lahore.js'
 import abroadHouses from './houses/abroad.js'
+import pakistanHouses from './houses/pakistan.js'
+import hunzaHouses from './houses/hunza.js'
 import lahoreLandmarks from './landmarks/lahore.js'
 import abroadLandmarks from './landmarks/abroad.js'
+import pakistanLandmarks from './landmarks/pakistan.js'
+import hunzaLandmarks from './landmarks/hunza.js'
 import { THEMES } from './themes.js'
 
 const LANGUAGE = { pakistan: 'ur', azerbaijan: 'az', malaysia: 'ms' }
 const TREES = { tree, palm, poplar }
 const dimmed = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x7f8785 })
 
-const HOUSES = { ...lahoreHouses, ...abroadHouses }
-const LANDMARKS = { ...lahoreLandmarks, ...abroadLandmarks }
+const HOUSES = { ...lahoreHouses, ...pakistanHouses, ...hunzaHouses, ...abroadHouses }
+const LANDMARKS = { ...lahoreLandmarks, ...pakistanLandmarks, ...hunzaLandmarks, ...abroadLandmarks }
 
 function exchange(kit) {
   kit.box(2.3, 0.08, 1.95, C.pavement)
@@ -32,7 +36,7 @@ export default class CityLevel extends Level {
   constructor(view, state) {
     super()
     this.city = getCity(view.cityId)
-    const theme = THEMES[this.city.id] ?? THEMES.default
+    const theme = THEMES[this.city.id]
     this.theme = theme
     const [w, d] = this.city.board
     this.home = { target: [0, 0.6, theme.look ?? 0.4], yaw: 0.0, pitch: theme.pitch ?? 0.84, w: w * 1.26, h: d * 0.92 }
@@ -44,7 +48,7 @@ export default class CityLevel extends Level {
     this.ground(w, d, theme)
     this.places(state)
     this.filler(w, d, theme)
-    theme.extra?.(this)
+    theme.extra?.(this, w, d)
     this.dropAt = 0
   }
 
@@ -76,7 +80,7 @@ export default class CityLevel extends Level {
     this.buildings = []
     for (const lm of this.city.landmarks) {
       const k = new Kit()
-      const built = LANDMARKS[lm.type]?.(k, this) ?? 2
+      const built = LANDMARKS[lm.type](k)
       const { top, reach = 2.2 } = typeof built === 'number' ? { top: built } : built
       const mesh = k.mesh({ ground: 0 })
       mesh.position.set(lm.pos[0], 0, lm.pos[1])
@@ -101,7 +105,7 @@ export default class CityLevel extends Level {
     const birdScale = 0.92
     for (const s of this.city.stations) {
       const k = new Kit()
-      const perch = (HOUSES[s.house] ?? HOUSES.hq)(k)
+      const perch = HOUSES[s.house](k)
       const group = new THREE.Group()
       const mesh = k.mesh({ ground: 0 })
       const box3 = mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox)
@@ -168,7 +172,7 @@ export default class CityLevel extends Level {
       this.add(scatter(k, blocks))
     }
 
-    for (const [name, count, tints, scale = [0.7, 1.15]] of theme.trees ?? [['tree', 70, [0xffffff, 0xe6ffd0, 0xd6eac2]]]) {
+    for (const [name, count, tints, scale = [0.7, 1.15], leaf = theme.leaf ?? C.leaf] of theme.trees ?? [['tree', 70, [0xffffff, 0xe6ffd0, 0xd6eac2]]]) {
       const items = []
       for (let i = 0; i < 1600 && items.length < count; i++) {
         const x = (r() - 0.5) * w
@@ -177,7 +181,7 @@ export default class CityLevel extends Level {
         items.push([x, 0, z, lerp(scale[0], scale[1], r()), r() * 6, tints[Math.floor(r() * tints.length)]])
       }
       const k = new Kit()
-      TREES[name](k, 0, 0, 1, name === 'tree' ? theme.leaf ?? C.leaf : undefined)
+      TREES[name](k, 0, 0, 1, name === 'palm' ? undefined : leaf)
       if (items.length) this.add(scatter(k, items))
     }
 
