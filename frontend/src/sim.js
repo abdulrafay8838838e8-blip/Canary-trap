@@ -3,9 +3,13 @@ import { cableRoute, cityKm, cityPath, kmAlong } from './data/routes.js'
 import { goTo, store } from './store.js'
 import { playCanary, playPowerDown, playTick } from './sound.js'
 
-// Seconds from the start of an ending until its outcome is clear, and until it is over.
-export const REVEAL = { caught: 1.9, lost: 3.4 }
-export const ENDING = { caught: 5.4, lost: 6.2 }
+// Seconds from the start of an ending. The scene and the sounds share these moments.
+export const TIMES = {
+  caught: { touch: 1.1, sing: 1.45 },
+  lost: { files: 0.3, power: 2.7 },
+}
+export const REVEAL = { caught: 2.4, lost: 3.6 }
+export const ENDING = { caught: 6.2, lost: 6.6 }
 
 const names = (ids) => ids.map((id) => getCity(id).name)
 const inList = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`)
@@ -141,8 +145,8 @@ export function advance(dt) {
   }
   const before = a.endingT
   a.endingT += step
-  const sing = a.outcome === 'caught' ? 1.15 : 2.3
-  if (before < sing && a.endingT >= sing) (a.outcome === 'caught' ? playCanary : playPowerDown)()
+  const sound = a.outcome === 'caught' ? TIMES.caught.sing : TIMES.lost.power
+  if (before < sound && a.endingT >= sound) (a.outcome === 'caught' ? playCanary : playPowerDown)()
   if (!a.revealed && a.endingT >= REVEAL[a.outcome]) reveal(a)
   if (a.endingT >= ENDING[a.outcome]) a.phase = 'done'
 }

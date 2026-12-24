@@ -54,8 +54,7 @@ function step(dt) {
         engine.level.stage = stage
         engine.level.startStage(stage, a)
       }
-      engine.level.travel?.(a.t, a)
-      engine.level.convoy?.move(Math.min(1, Math.max(0, (a.t - 0.2) / 0.78)))
+      if (a.phase === 'travel') engine.level.convoy?.move(Math.min(1, Math.max(0, (a.t - 0.2) / 0.78)) * (engine.level.reach ?? 1))
     } else if (!a && engine.level?.stage) {
       engine.level.stage = null
       engine.level.stopConvoy()
