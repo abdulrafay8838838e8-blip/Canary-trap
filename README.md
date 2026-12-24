@@ -51,6 +51,10 @@ The **first account** you register becomes the admin. Everyone after that is a n
 
 The map and the simulation also work without the backend. The header then says "Server offline, simulation only".
 
+## Put the website online
+
+`netlify.toml` is ready for Netlify. It publishes the website only, so visitors get the map and every simulated attack. Accounts, the vault, real alerts and port 9001 need the backend, which has to run on a server of your own.
+
 ## Show it live
 
 1. Sign in as the admin. In the vault, add one real secret and one decoy.

@@ -36,14 +36,17 @@ export async function fetchCurrentUser() {
   return store.user
 }
 
+// Returns false when this address has no backend at all, so there is no point in asking again.
 export async function checkServer() {
   try {
     const { data } = await apiFetch('/api/v1/health')
     store.serverInfo = data
     store.server = data.database ? 'online' : 'degraded'
-  } catch {
+  } catch (err) {
     store.server = 'offline'
+    return err.status !== 404
   }
+  return true
 }
 
 export const fetchAlerts = async () => (await apiFetch('/api/v1/admin/alerts')).data ?? []

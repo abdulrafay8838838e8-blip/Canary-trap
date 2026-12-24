@@ -30,11 +30,11 @@ export function watchServer(mayPlay) {
   let ticks = 0
   const tick = async () => {
     if (document.hidden) return
-    if (ticks++ % 4 === 0 || store.server === 'offline') await checkServer()
+    if ((ticks++ % 4 === 0 || store.server === 'offline') && !(await checkServer())) clearInterval(timer)
     if (store.server === 'online') await poll(mayPlay).catch(() => {})
   }
-  tick()
   const timer = setInterval(tick, 3500)
+  tick()
   const stop = watch(() => store.user?.id, () => {
     store.lastAlertId = null
     store.waitingAlert = null
