@@ -1,98 +1,70 @@
 <template>
-  <div class="overlay-backdrop" @click.self="router.push('/')">
-    <div class="panel-card wide">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title">RRTA Office Vault Records</h2>
-          <p class="panel-subtitle">
-            Signed in as <strong>{{ store.user?.email }}</strong> ({{ store.user?.role }}).
-            Opening a decoy record triggers the 3D infiltration alert.
-          </p>
-        </div>
-        <div style="display: flex; gap: 8px;">
-          <button v-if="store.user?.role === 'admin'" class="dock-btn primary" @click="router.push('/vault/new')">+ New Record</button>
-          <button class="dock-btn" @click="router.push('/')">Back to 3D</button>
-        </div>
-      </div>
-
-      <div v-if="error" class="error-box">{{ error }}</div>
-
-      <div v-if="decryptedItem" class="success-box" style="margin-bottom: 14px;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <strong>Decrypted Payload — {{ decryptedItem.title }}</strong>
-          <button class="dock-btn" style="padding: 4px 9px; font-size: 12px;" @click="decryptedItem = null">Hide</button>
-        </div>
-        <pre style="margin-top: 8px; font-family: var(--font-mono); font-size: 12.5px; white-space: pre-wrap;">{{ decryptedItem.content }}</pre>
-      </div>
-
-      <div class="scroll-body">
-        <p v-if="loading" style="color: var(--text-secondary); padding: 12px 0;">Loading encrypted vault records...</p>
-        <p v-else-if="items.length === 0" style="color: var(--text-secondary); padding: 12px 0;">
-          No vault records stored yet. {{ store.user?.role === 'admin' ? 'Click "+ New Record" to create one.' : 'Ask an Admin to provision vault records.' }}
-        </p>
-
-        <table v-else class="data-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Title</th>
-              <th v-if="store.user?.role === 'admin'">Classification</th>
-              <th>Created</th>
-              <th style="text-align: right;">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="item in items" :key="item.id">
-              <td style="font-family: var(--font-mono);">#{{ item.id }}</td>
-              <td><strong>{{ item.title }}</strong></td>
-              <td v-if="store.user?.role === 'admin'">
-                <span :class="item.is_decoy ? 'badge badge-decoy' : 'badge badge-safe'">
-                  {{ item.is_decoy ? 'CANARY DECOY' : 'REAL SECRET' }}
-                </span>
-              </td>
-              <td style="color: var(--text-secondary); font-size: 12px;">{{ formatTime(item.created_at) }}</td>
-              <td style="text-align: right;">
-                <button
-                  class="dock-btn"
-                  style="padding: 6px 11px; font-size: 12px;"
-                  :disabled="openingId === item.id"
-                  @click="openRecord(item)"
-                >
-                  {{ openingId === item.id ? 'Decrypting...' : 'Access & Simulate' }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+  <DialogBox title="Vault" :intro="isAdmin ? 'Every record, with its decoys marked. Normal users see the same list without the marks.' : 'Records shared with you. Every time one is opened, it is logged.'" wide>
+    <div class="toolbar">
+      <span class="muted">{{ items.length }} {{ items.length === 1 ? 'record' : 'records' }}</span>
+      <RouterLink v-if="isAdmin" class="btn btn-main" to="/vault/new">New record</RouterLink>
     </div>
-  </div>
+    <p v-if="error" class="notice notice-bad" role="alert">{{ error }}</p>
+    <p v-if="loading" class="muted">Loading records…</p>
+    <p v-else-if="!items.length && !error" class="empty">{{ isAdmin ? 'The vault is empty. Add a real secret first, then hide a decoy beside it.' : 'There are no records yet. An admin can add them.' }}</p>
+    <ul v-else class="records">
+      <li v-for="item in items" :key="item.id">
+        <div class="record">
+          <div class="record-name">
+            <strong>{{ split(item.title).name }}</strong>
+            <span class="muted">{{ [split(item.title).label, `added ${date(item.created_at)}`].filter(Boolean).join(', ') }}</span>
+          </div>
+          <span v-if="isAdmin" class="tag" :class="item.is_decoy ? 'tag-decoy' : 'tag-plain'"><BirdIcon v-if="item.is_decoy" />{{ item.is_decoy ? 'Decoy' : 'Real secret' }}</span>
+          <button type="button" class="btn" :aria-expanded="opened?.id === item.id" :disabled="busyId === item.id" @click="toggle(item)">
+            {{ busyId === item.id ? 'Opening…' : opened?.id === item.id ? 'Close' : 'Open' }}
+          </button>
+        </div>
+        <div v-if="opened?.id === item.id" class="record-open">
+          <pre>{{ opened.content }}</pre>
+          <div v-if="alert" class="notice notice-alarm" role="alert">
+            <p><strong>That was a decoy.</strong> The server recorded alert #{{ alert.id }} from <code>{{ alert.client_ip }}</code> ({{ alert.origin }}).</p>
+            <button type="button" class="btn" @click="watchIt">Watch it on the map</button>
+          </div>
+        </div>
+      </li>
+    </ul>
+  </DialogBox>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { apiFetch, store, triggerSimulationSequence } from '../api/client.js'
+import { apiFetch, fetchAlerts } from '../api/client.js'
+import { playAlert } from '../live.js'
+import { store } from '../store.js'
+import BirdIcon from '../ui/BirdIcon.vue'
+import DialogBox from '../ui/DialogBox.vue'
+import { date } from '../ui/format.js'
 
 const router = useRouter()
+const isAdmin = computed(() => store.user?.role === 'admin')
 const items = ref([])
 const loading = ref(true)
 const error = ref('')
-const openingId = ref(null)
-const decryptedItem = ref(null)
+const busyId = ref(null)
+const opened = ref(null)
+const alert = ref(null)
 
-function formatTime(iso) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleString()
+// Titles are stored as "[CONFIDENTIAL] Name".
+function split(title) {
+  const m = title.match(/^\[([A-Z]+)\]\s*(.*)$/)
+  return m ? { label: m[1][0] + m[1].slice(1).toLowerCase(), name: m[2] } : { label: '', name: title }
 }
 
-async function loadItems() {
-  loading.value = true
-  error.value = ''
+async function load() {
   try {
-    const endpoint = store.user?.role === 'admin' ? '/api/v1/vault/admin/items' : '/api/v1/vault/items'
-    const res = await apiFetch(endpoint)
-    items.value = res.data || []
+    const shared = (await apiFetch('/api/v1/vault/items')).data
+    if (isAdmin.value) {
+      // Only the admin list marks decoys, and only the shared list has dates.
+      const marks = new Map((await apiFetch('/api/v1/vault/admin/items')).data.map((i) => [i.id, i.is_decoy]))
+      shared.forEach((i) => { i.is_decoy = marks.get(i.id) })
+    }
+    items.value = shared
   } catch (err) {
     error.value = err.message
   } finally {
@@ -100,38 +72,30 @@ async function loadItems() {
   }
 }
 
-async function openRecord(item) {
-  openingId.value = item.id
+async function toggle(item) {
+  alert.value = null
+  if (opened.value?.id === item.id) {
+    opened.value = null
+    return
+  }
+  busyId.value = item.id
   error.value = ''
   try {
-    const res = await apiFetch(`/api/v1/vault/items/${item.id}`)
-    decryptedItem.value = res.data
-
-    // Check if an alert was newly logged (for admins) or inferred from item.is_decoy
-    let isDecoy = Boolean(item.is_decoy)
-    let latestAlert = null
-    if (store.user?.role === 'admin') {
-      const alertRes = await apiFetch('/api/v1/admin/alerts')
-      const alerts = alertRes.data || []
-      if (alerts.length > 0 && alerts[0].item_id === item.id) {
-        isDecoy = true
-        latestAlert = alerts[0]
-        store.lastSeenAlertId = latestAlert.id
-      }
+    opened.value = (await apiFetch(`/api/v1/vault/items/${item.id}`)).data
+    if (isAdmin.value && item.is_decoy) {
+      alert.value = (await fetchAlerts()).find((a) => a.item_id === item.id) ?? null
+      if (alert.value) store.lastAlertId = Math.max(store.lastAlertId ?? 0, alert.value.id)
     }
-
-    router.push('/')
-    triggerSimulationSequence({
-      targetLabel: item.title,
-      isDecoyAttack: isDecoy,
-      alertRecord: latestAlert,
-    })
   } catch (err) {
     error.value = err.message
   } finally {
-    openingId.value = null
+    busyId.value = null
   }
 }
 
-onMounted(loadItems)
+function watchIt() {
+  router.push('/')
+  playAlert(alert.value)
+}
+onMounted(load)
 </script>

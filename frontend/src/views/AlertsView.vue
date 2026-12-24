@@ -1,114 +1,85 @@
 <template>
-  <div class="overlay-backdrop" @click.self="router.push('/')">
-    <div class="panel-card wide">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title">RRTA Office SOC Intrusion Alerts & Access Audit</h2>
-          <p class="panel-subtitle">Live telemetry from PostgreSQL alerts and access_log tables on 101-api (192.168.1.20).</p>
-        </div>
-        <div style="display: flex; gap: 8px;">
-          <button class="dock-btn" @click="loadTelemetry">Refresh</button>
-          <button class="dock-btn" @click="router.push('/')">Back to 3D</button>
-        </div>
+  <DialogBox title="Alerts" intro="Recorded by the server each time someone opens a decoy or connects to the fake console on port 9001." wide>
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="What to show">
+        <button type="button" :aria-pressed="tab === 'alerts'" @click="tab = 'alerts'">Alerts ({{ alerts.length }})</button>
+        <button type="button" :aria-pressed="tab === 'logs'" @click="tab = 'logs'">Access log ({{ logs.length }})</button>
       </div>
-
-      <div v-if="error" class="error-box">{{ error }}</div>
-
-      <div class="scroll-body">
-        <h3 style="font-size: 14px; margin-bottom: 8px; color: var(--text-secondary);">Triggered Canary Alerts ({{ alerts.length }})</h3>
-        <table class="data-table" style="margin-bottom: 22px;">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Type</th>
-              <th>Source IP</th>
-              <th>Origin</th>
-              <th>Detail</th>
-              <th>Replay</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="alerts.length === 0">
-              <td colspan="6" style="color: var(--text-secondary);">No canary traps tripped yet.</td>
-            </tr>
-            <tr v-for="a in alerts" :key="a.id">
-              <td style="font-family: var(--font-mono);">#{{ a.id }}</td>
-              <td><span class="badge badge-decoy">{{ a.event_type }}</span></td>
-              <td style="font-family: var(--font-mono);">{{ a.client_ip }}</td>
-              <td><span class="badge badge-neutral">{{ a.origin }}</span></td>
-              <td style="font-size: 12.5px;">{{ a.detail }}</td>
-              <td>
-                <button class="dock-btn danger" style="padding: 5px 10px; font-size: 12px;" @click="replayAlert(a)">
-                  3D Replay
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h3 style="font-size: 14px; margin-bottom: 8px; color: var(--text-secondary);">Vault Access Logs ({{ logs.length }})</h3>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Log ID</th>
-              <th>Item ID</th>
-              <th>User ID</th>
-              <th>Client IP</th>
-              <th>Origin</th>
-              <th>Timestamp</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="logs.length === 0">
-              <td colspan="6" style="color: var(--text-secondary);">No vault item reads recorded yet.</td>
-            </tr>
-            <tr v-for="l in logs" :key="l.id">
-              <td style="font-family: var(--font-mono);">#{{ l.id }}</td>
-              <td style="font-family: var(--font-mono);">#{{ l.item_id }}</td>
-              <td style="font-family: var(--font-mono);">#{{ l.user_id }}</td>
-              <td style="font-family: var(--font-mono);">{{ l.client_ip }}</td>
-              <td><span class="badge badge-neutral">{{ l.origin }}</span></td>
-              <td style="font-size: 12px; color: var(--text-secondary);">{{ new Date(l.created_at).toLocaleString() }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <button type="button" class="btn" :disabled="loading" @click="load">{{ loading ? 'Loading…' : 'Refresh' }}</button>
     </div>
-  </div>
+    <p v-if="error" class="notice notice-bad" role="alert">{{ error }}</p>
+
+    <template v-if="tab === 'alerts'">
+      <p v-if="!alerts.length && !loading && !error" class="empty">No alerts yet. Nobody has touched a decoy.</p>
+      <ul class="records">
+        <li v-for="a in alerts" :key="a.id" class="record">
+          <div class="record-name">
+            <strong><span class="alert-number">#{{ a.id }}</span> {{ KIND[a.event_type] ?? a.event_type }}</strong>
+            <span class="muted">{{ describe(a) }}</span>
+          </div>
+          <span class="record-ip"><code>{{ a.client_ip }}</code><span class="muted">{{ a.origin }}</span></span>
+          <time class="muted" :datetime="a.created_at">{{ moment(a.created_at) }}</time>
+          <button type="button" class="btn" @click="replay(a)">Replay<span class="sr-only"> alert {{ a.id }}</span></button>
+        </li>
+      </ul>
+    </template>
+    <template v-else>
+      <p v-if="!logs.length && !loading && !error" class="empty">Nobody has opened a record yet.</p>
+      <ul class="records">
+        <li v-for="l in logs" :key="l.id" class="record">
+          <div class="record-name"><strong>{{ titles.get(l.item_id) ?? `Record #${l.item_id}` }}</strong><span class="muted">opened by {{ people.get(l.user_id) ?? 'an unknown user' }}</span></div>
+          <span class="record-ip"><code>{{ l.client_ip }}</code><span class="muted">{{ l.origin }}</span></span>
+          <time class="muted" :datetime="l.accessed_at">{{ moment(l.accessed_at) }}</time>
+        </li>
+      </ul>
+    </template>
+  </DialogBox>
 </template>
 
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { apiFetch, triggerSimulationSequence } from '../api/client.js'
+import { apiFetch, fetchAlerts } from '../api/client.js'
+import { playAlert } from '../live.js'
+import DialogBox from '../ui/DialogBox.vue'
+import { moment } from '../ui/format.js'
 
+const KIND = { decoy_opened: 'Decoy opened', decoy_socket: 'Fake console touched' }
 const router = useRouter()
+const tab = ref('alerts')
 const alerts = ref([])
 const logs = ref([])
+const titles = ref(new Map())
+const people = ref(new Map())
 const error = ref('')
+const loading = ref(true)
 
-async function loadTelemetry() {
+function describe(a) {
+  if (a.event_type !== 'decoy_opened') return a.detail
+  return `${titles.value.get(a.item_id) ?? `Record #${a.item_id}`}, by ${people.value.get(a.user_id) ?? 'an unknown user'}`
+}
+
+async function load() {
+  loading.value = true
   error.value = ''
   try {
-    const [aRes, lRes] = await Promise.all([
-      apiFetch('/api/v1/admin/alerts'),
-      apiFetch('/api/v1/admin/access-logs'),
+    const [list, log, items, users] = await Promise.all([
+      fetchAlerts(), apiFetch('/api/v1/admin/access-logs'), apiFetch('/api/v1/vault/admin/items'), apiFetch('/api/v1/admin/users'),
     ])
-    alerts.value = aRes.data || []
-    logs.value = lRes.data || []
+    titles.value = new Map(items.data.map((i) => [i.id, i.title.replace(/^\[[A-Z]+\]\s*/, '')]))
+    people.value = new Map(users.data.map((u) => [u.id, u.email]))
+    alerts.value = list
+    logs.value = log.data
   } catch (err) {
     error.value = err.message
+  } finally {
+    loading.value = false
   }
 }
 
-function replayAlert(alertObj) {
+function replay(alert) {
   router.push('/')
-  triggerSimulationSequence({
-    targetLabel: alertObj.event_type,
-    isDecoyAttack: true,
-    alertRecord: alertObj,
-  })
+  playAlert(alert)
 }
-
-onMounted(loadTelemetry)
+onMounted(load)
 </script>
