@@ -206,9 +206,9 @@ export default class RoomLevel extends Level {
       k.cyl(0.44, 0.5, 0.07, C.woodDark, cx, 0, cz, 20)
       k.cyl(0.5, 0.46, 0.06, C.wood, cx, 0.76, cz, 20)
     }
-    const perch = cage(k, cx, cy || 0.82, cz, 0.6, 1.35)
+    const perch = cage(k, cx, cy || 0.82, cz, 0.64, 1.45)
     this.add(k.mesh())
-    this.bird = this.addBird(new Canary(0.82, cx), cx, perch - 0.02, cz, 0.55)
+    this.bird = this.addBird(new Canary(0.8, cx, 0.1), cx, perch - 0.02, cz, 0.55)
     this.cageTop = new THREE.Vector3(cx, (cy || 0.82) + 1.5, cz)
 
     // The trap itself: a big brass cage that waits above the decoy.
@@ -266,13 +266,14 @@ export default class RoomLevel extends Level {
       sub: { protected: 'Protected', open: 'No protection', caught: 'Intruder caught', lost: 'Lost, no alert' }[kind],
       pos: new THREE.Vector3(this.pcX, 3.7, -D / 2), top: new THREE.Vector3(this.pcX, 3.9, -D / 2),
     }]
+    if (attack) return list
     if (s.isCanary) {
       list.push({ id: 'decoy', kind: 'info', name: 'The decoy: a fake secret', order: 2, pos: new THREE.Vector3(DECOY_X, 0.2, TRAY_Z + 0.2), top: new THREE.Vector3(DECOY_X, 0.95, TRAY_Z) })
       list.push({ id: 'vault', kind: 'info', name: 'The real secrets', order: 4, pos: this.vaultTop.clone().setY(2.2), top: this.vaultTop })
     } else {
       list.push({ id: 'files', kind: 'info', name: 'Real files, no decoy', order: 3, pos: new THREE.Vector3(0.6, 0.2, TRAY_Z + 0.4), top: new THREE.Vector3(0.6, 0.8, TRAY_Z) })
     }
-    if (!attack) list.push({ id: 'socket', kind: 'info', name: 'To the city exchange', order: 6, pos: new THREE.Vector3(4.45, 0.6, -4.5), top: new THREE.Vector3(4.45, 0.9, -4.5) })
+    list.push({ id: 'socket', kind: 'info', name: 'To the city exchange', order: 6, pos: new THREE.Vector3(4.45, 0.6, -4.5), top: new THREE.Vector3(4.45, 0.9, -4.5) })
     return list
   }
 
@@ -402,14 +403,14 @@ export default class RoomLevel extends Level {
       return
     }
     if (!this.puffs) {
-      this.puffs = this.add(new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshLambertMaterial({ color: 0x8b9494, transparent: true, opacity: 0.6 }), 16))
+      this.puffs = this.add(new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.052, 1), new THREE.MeshLambertMaterial({ color: 0x8b9494, transparent: true, opacity: 0.45 }), 22))
       this.puffAge = 0
     }
     this.puffs.visible = true
     this.puffAge = Math.min(3, this.puffAge + dt)
     const m = new THREE.Matrix4()
-    for (let i = 0; i < 16; i++) {
-      const u = (i / 16 + time * 0.16) % 1
+    for (let i = 0; i < 22; i++) {
+      const u = (i / 22 + time * 0.16) % 1
       const s = u * 3 > this.puffAge ? 0 : 0.45 + u * 1.2
       m.makeScale(s, s * 1.3, s)
       m.setPosition(this.pcX + 0.35 + Math.sin(u * 7 + time * 0.7) * 0.1 * u, this.rig.position.y + 1.1 + u * 1.55, this.pcZ + 0.05)

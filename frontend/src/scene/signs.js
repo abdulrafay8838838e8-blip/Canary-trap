@@ -95,7 +95,7 @@ export class SignLayer {
     }
     const k = 1 - Math.exp(-dt * 14)
     for (const s of this.order) {
-      const show = !s.off && !s.crowded
+      const show = !s.off && !s.crowded && s.dx !== undefined
       s.el.classList.toggle('sign-hidden', !show)
       s.post.style.opacity = show ? 1 : 0
       if (!show) {

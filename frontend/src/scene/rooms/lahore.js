@@ -48,7 +48,7 @@ const abdulrafay = {
     })
     k.box(0.05, 1.1, 2.3, 0xb9a27a, -5.18, 1.75, 3.0)
     for (let i = 0; i < 7; i++) k.box(0.04, 0.3 + (i % 3) * 0.1, 0.09, i % 2 ? C.steel : 0xb5653f, -5.13, 2.05 + (i % 2) * 0.16, 2.1 + i * 0.3)
-    plant(k, 4.55, -1.6, 1.15, C.white)
+    plant(k, 4.6, 2.2, 1.15, C.white)
   },
 }
 
@@ -77,7 +77,7 @@ const soc = {
       for (let i = 0; i < 3; i++) k.box(0.3, 0.04, 0.22, [C.white, 0xc7b896, 0x9fb0a0][i], 0.8, 1.0 + i * 0.04, 0, i * 0.2)
     })
     chair(k, -3.3, 2.9, -Math.PI / 2, 0x4a5659)
-    plant(k, 4.5, -1.5, 1.1)
+    plant(k, 4.6, 2.2, 1.1)
     // Notice board
     k.box(0.05, 1.0, 1.7, 0xb9946a, -5.18, 1.6, 1.0)
     ;[[0.45, 0.2, C.white], [0.95, 0.1, C.canary], [1.4, 0.25, 0xcfe0dc], [0.7, 0.6, 0xf0d9c8], [1.25, 0.62, C.white]].forEach(([z, y, c]) => k.box(0.03, 0.28, 0.24, c, -5.14, 1.6 + y, z + 0.08))

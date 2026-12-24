@@ -42,7 +42,7 @@
 
     <div v-if="a.revealed && !store.tour" class="controls controls-end">
       <button v-if="!a.live" type="button" class="btn btn-main" @click="$emit('opposite')">{{ a.outcome === 'caught' ? 'Try a computer with no canary' : 'Try a computer with a canary' }}</button>
-      <button type="button" class="btn" @click="$emit('close')">Back to {{ a.live ? 'the map' : 'the panel' }}</button>
+      <button type="button" class="btn" @click="$emit('close')">Look around this room</button>
     </div>
   </section>
 </template>

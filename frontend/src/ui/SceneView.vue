@@ -111,7 +111,7 @@ onMounted(() => {
 
 watch(() => props.insets, size, { deep: true })
 watch(() => store.view, (view) => engine?.show(view, { duration: flightTime(), state: sceneState() }))
-watch(() => store.results, () => engine?.refreshSigns(sceneState()))
+watch(() => [store.results, store.attack?.key], () => engine?.refreshSigns(sceneState()))
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)

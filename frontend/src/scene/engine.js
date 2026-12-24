@@ -237,7 +237,9 @@ export class Engine {
       outer.lookAt(target.clone().applyMatrix4(matrix))
       this.setRange(cam, dist)
       this.setRange(outer, dist / scale)
-      mix = f.inward ? smooth(0.42, 0.8, f.t) : smooth(0.2, 0.58, f.t)
+      // Skipping a level covers a huge change of scale, so the outer level fades sooner.
+      const [a, b] = scale > 60 ? [0.12, 0.42] : [0.42, 0.8]
+      mix = f.inward ? smooth(a, b, f.t) : smooth(1 - b, 1 - a, f.t)
     } else {
       this.aim(this.camera, f.start)
       this.aim(this.cameraB, this.rig)

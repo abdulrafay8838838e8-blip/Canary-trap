@@ -28,7 +28,7 @@ function build() {
 }
 
 export class Canary {
-  constructor(scale = 1, seed = Math.random() * 10) {
+  constructor(scale = 1, seed = Math.random() * 10, lift = 0.34) {
     parts ??= build()
     const mesh = (g) => {
       const m = new THREE.Mesh(g, matte)
@@ -49,6 +49,7 @@ export class Canary {
     this.body.add(mesh(parts.body), this.head, ...this.wings)
     this.root.add(this.body)
     this.seed = seed
+    this.lift = lift
     this.alarm = 0
     this.look = 0
   }
@@ -66,7 +67,7 @@ export class Canary {
     this.head.rotation.z = (r > 0.7 ? 0.22 : 0) * calm
     const hopPhase = (t % 6.8) / 0.42
     const hop = hopPhase < 1 ? Math.sin(hopPhase * Math.PI) * 0.18 : 0
-    this.body.position.y = hop * calm + (0.34 + Math.sin(t * 13) * 0.1) * this.alarm
+    this.body.position.y = hop * calm + (this.lift + Math.sin(t * 13) * 0.3 * this.lift) * this.alarm
     this.body.rotation.x = Math.sin(t * 1.3) * 0.03 * calm - 0.32 * this.alarm
     for (const w of this.wings) {
       const s = w.userData.side
