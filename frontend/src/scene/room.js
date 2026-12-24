@@ -354,7 +354,7 @@ export default class RoomLevel extends Level {
   }
 
   shot({ attack }) {
-    if (!attack || !this.role) return null
+    if (!attack || !this.role || ![attack.sourceId, attack.targetId].includes(this.station.id)) return null
     if (attack.phase === 'travel') {
       const p = this.convoy?.position
       return p && { target: [p.x * 0.35, 1.1, p.z * 0.3 - 0.4], w: 11, h: 8, yaw: 0.36, pitch: 0.56, rate: 3 }
@@ -370,7 +370,8 @@ export default class RoomLevel extends Level {
   }
 
   update({ time, dt, reduced, attack }) {
-    const ending = attack && this.role === 'target' && attack.phase !== 'travel'
+    // While flying away, this room may still be on screen during the next attack's ending.
+    const ending = attack?.targetId === this.station.id && this.role === 'target' && attack.phase !== 'travel'
     if (ending) {
       const t = attack.endingT
       if (attack.outcome === 'caught') {

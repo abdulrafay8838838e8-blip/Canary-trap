@@ -168,7 +168,7 @@ export default class CityLevel extends Level {
     }
     if (blocks.length) {
       const k = new Kit()
-      theme.block ? theme.block(k) : plainBlock(k)
+      plainBlock(k)
       this.add(scatter(k, blocks))
     }
 

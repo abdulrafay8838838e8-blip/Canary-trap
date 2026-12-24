@@ -89,7 +89,7 @@ function hunzaValley(level) {
 }
 
 // ---------- Haroonabad ----------
-function haroonabadLand(level, w, d) {
+function haroonabadLand(level, w) {
   const k = new Kit()
   // Canal
   k.box(w, 0.03, 1.3, 0xc9b27e, 0, 0, 7.6)

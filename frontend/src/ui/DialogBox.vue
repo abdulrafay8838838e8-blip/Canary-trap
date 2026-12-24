@@ -1,6 +1,6 @@
 <template>
   <div class="dialog-back" @mousedown.self="close">
-    <div ref="box" class="dialog" :class="{ 'dialog-wide': wide }" role="dialog" aria-modal="true" :aria-labelledby="titleId" @keydown="onKey">
+    <div ref="box" class="dialog" :class="{ 'dialog-wide': wide }" role="dialog" aria-modal="true" :aria-labelledby="titleId">
       <header class="dialog-head">
         <div>
           <h2 :id="titleId">{{ title }}</h2>
@@ -34,12 +34,17 @@ function onKey(e) {
   } else if (e.key === 'Tab') {
     const list = stops()
     const edge = e.shiftKey ? list[0] : list.at(-1)
-    if (document.activeElement === edge) {
+    // Also catches focus that was lost, for example when a button is disabled.
+    if (document.activeElement === edge || !box.value.contains(document.activeElement)) {
       e.preventDefault()
       ;(e.shiftKey ? list.at(-1) : list[0]).focus()
     }
   }
 }
+document.addEventListener('keydown', onKey)
 onMounted(() => nextTick(() => (box.value.querySelector('input, textarea') ?? stops()[0])?.focus()))
-onBeforeUnmount(() => before?.focus?.())
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKey)
+  before?.focus?.()
+})
 </script>

@@ -148,7 +148,9 @@ export class SignLayer {
       s.choice = best.i
       s.dx = best.x - s.px
       s.dy = best.y - s.py
-      s.crowded = best.cost >= 900
+      // Landmark and helper signs give way when space is tight, rather than drift far from their place.
+      const far = (s.data.order ?? 5) >= 6 && (CANDIDATES[best.i][2] ?? 0) > 60
+      s.crowded = best.cost >= 900 || far
       if (!s.crowded) taken.push({ x: best.x, y: best.y, w: s.w, h: s.h })
     }
   }
