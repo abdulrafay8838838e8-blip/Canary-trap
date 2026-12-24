@@ -1,4 +1,4 @@
-import { CylinderGeometry } from 'three'
+import { BufferAttribute, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Shape, Vector2 } from 'three'
 import { C } from './kit.js'
 
 // Small things that many places share. All stand on y = 0 and face +z.
@@ -85,5 +85,49 @@ export function charpai(k, x, z, ry = 0) {
   k.at(x, 0, z, ry, () => {
     k.box(0.72, 0.035, 0.38, 0xe2cfa4, 0, 0.17, 0)
     for (const [a, b] of [[-0.34, 0.17], [0.34, 0.17], [-0.34, -0.17], [0.34, -0.17]]) k.box(0.045, 0.23, 0.045, C.woodDark, a, 0, b)
+  })
+}
+
+// A skin stretched over rings of points. Each ring is a list of [x, y, z]. Used for curved towers and shells.
+export function loft(rings, { closed = true, capTop = true } = {}) {
+  const n = rings[0].length
+  const pos = rings.flat(2)
+  const index = []
+  const across = closed ? n : n - 1
+  for (let i = 0; i < rings.length - 1; i++) {
+    for (let j = 0; j < across; j++) {
+      const a = i * n + j
+      const b = i * n + ((j + 1) % n)
+      index.push(a, a + n, b, b, a + n, b + n)
+    }
+  }
+  if (capTop) for (let j = 1; j < n - 1; j++) index.push((rings.length - 1) * n, (rings.length - 1) * n + j + 1, (rings.length - 1) * n + j)
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  g.setAttribute('uv', new BufferAttribute(new Float32Array((pos.length / 3) * 2), 2))
+  return g
+}
+export const oval = (cx, y, cz, rx, rz, n = 20, turn = 0) => Array.from({ length: n }, (_, i) => {
+  const a = -(i / n) * Math.PI * 2
+  const x = Math.cos(a) * rx
+  const z = Math.sin(a) * rz
+  return [cx + x * Math.cos(turn) - z * Math.sin(turn), y, cz + x * Math.sin(turn) + z * Math.cos(turn)]
+})
+
+// Extrudes a side view along z. Points are [x, y].
+export function profile(points, depth) {
+  return new ExtrudeGeometry(new Shape(points.map(([x, y]) => new Vector2(x, y))), { depth, bevelEnabled: false }).translate(0, 0, -depth / 2)
+}
+export function boat(k, x, y, z, ry, hull, stripe, sail = null) {
+  k.at(x, y, z, ry, () => {
+    k.add(profile([[-0.75, 0.22], [-0.52, -0.06], [0.45, -0.06], [0.85, 0.3], [0.72, 0.3], [-0.75, 0.26]], 0.4), hull)
+    k.box(1.2, 0.05, 0.42, stripe, -0.08, 0.16, 0)
+    k.box(0.3, 0.2, 0.28, C.white, -0.35, 0.22, 0)
+    if (sail !== null) {
+      k.cyl(0.02, 0.025, 1.1, C.woodDark, 0.12, 0.2, 0, 6)
+      k.add(profile([[0, 0], [0.62, 0.1], [0, 0.85]], 0.015), sail, 0.14, 0.38, 0)
+    }
   })
 }

@@ -7,8 +7,9 @@ import { Level, cableCurve, cableMesh } from './level.js'
 import { Screen, labelTexture } from './screen.js'
 import lahoreRooms from './rooms/lahore.js'
 import cityRooms from './rooms/cities.js'
+import abroadRooms from './rooms/abroad.js'
 
-const ROOMS = { ...lahoreRooms, ...cityRooms }
+const ROOMS = { ...lahoreRooms, ...cityRooms, ...abroadRooms }
 const W = 10.6
 const D = 9.4
 const FILES = ['Invoices', 'Photos', 'Payroll', 'Exams', 'Contacts']
@@ -122,10 +123,8 @@ export default class RoomLevel extends Level {
     rig.add(k.mesh())
     const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), this.screen.material)
     if (pc.laptop) {
-      face.position.set(0, 0.07 + h / 2, 0.0)
+      face.position.set(0, 0.075 + h / 2, 0.002)
       face.rotation.x = -0.16
-      face.position.z = -0.075
-      face.position.y = h / 2 + 0.06
     } else face.position.set(0, 0.32 + h / 2, 0.045)
     rig.add(face)
     rig.position.set(x, y, z)

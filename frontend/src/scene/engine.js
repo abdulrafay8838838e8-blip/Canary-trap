@@ -221,24 +221,28 @@ export class Engine {
       const near = { target: poseIn.target, offset: offsetOf(poseIn), dist: poseIn.dist }
       const k = f.inward ? 1 - e : e
       const dist = Math.exp(lerp(Math.log(near.dist), Math.log(far.dist), k))
-      const reach = clamp01((dist - near.dist) / (far.dist - near.dist))
-      const target = near.target.clone().lerp(far.target, reach)
       const dir = near.offset.clone().normalize().lerp(far.offset.clone().normalize(), k).normalize()
-      const cam = f.inward ? this.cameraB : this.camera
-      cam.up.copy(UP).lerp(far.up, k).normalize()
-      cam.position.copy(target).addScaledVector(dir, dist)
-      cam.lookAt(target)
-      cam.updateMatrixWorld()
-      const outer = f.inward ? this.camera : this.cameraB
-      outer.matrixAutoUpdate = false
-      outer.position.copy(cam.position).applyMatrix4(matrix)
-      outer.up.copy(cam.up).transformDirection(matrix)
-      outer.matrixAutoUpdate = true
-      outer.lookAt(target.clone().applyMatrix4(matrix))
-      this.setRange(cam, dist)
-      this.setRange(outer, dist / scale)
-      // Skipping a level covers a huge change of scale, so the outer level fades sooner.
-      const [a, b] = scale > 60 ? [0.12, 0.42] : [0.42, 0.8]
+      const up = UP.clone().lerp(far.up, k).normalize()
+      const place = (d) => {
+        const reach = clamp01((d - near.dist) / (far.dist - near.dist))
+        const target = near.target.clone().lerp(far.target, reach)
+        return { target, position: target.clone().addScaledVector(dir, d) }
+      }
+      // Skipping a level is a huge change of scale. Then each side stops short, so neither is ever a speck or a blur.
+      const leap = scale > 60
+      const inner = place(leap ? Math.min(dist, near.dist * 3.2) : dist)
+      const outer = place(leap ? Math.max(dist, far.dist * 0.16) : dist)
+
+      const [camIn, camOut] = f.inward ? [this.cameraB, this.camera] : [this.camera, this.cameraB]
+      camIn.up.copy(up)
+      camIn.position.copy(inner.position)
+      camIn.lookAt(inner.target)
+      this.setRange(camIn, inner.position.distanceTo(inner.target))
+      camOut.up.copy(up).transformDirection(matrix)
+      camOut.position.copy(outer.position).applyMatrix4(matrix)
+      camOut.lookAt(outer.target.applyMatrix4(matrix))
+      this.setRange(camOut, outer.position.distanceTo(outer.target.clone().applyMatrix4(inverse)) / scale)
+      const [a, b] = leap ? [0.3, 0.62] : [0.42, 0.8]
       mix = f.inward ? smooth(a, b, f.t) : smooth(1 - b, 1 - a, f.t)
     } else {
       this.aim(this.camera, f.start)

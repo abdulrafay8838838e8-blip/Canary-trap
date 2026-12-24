@@ -182,11 +182,11 @@ const cities = [
   },
   {
     id: 'baku', name: 'Baku', local: 'Bakı', country: 'azerbaijan', region: 'Azerbaijan',
-    lat: 40.41, lon: 49.87, board: [30, 24], ixpPos: [0.2, 0.4],
+    lat: 40.41, lon: 49.87, board: [30, 24], ixpPos: [0.2, -0.8],
     blurb: 'The windy city on the Caspian Sea.',
     landmarks: [
-      landmark('flame-towers', 'Flame Towers', 'Alov Qüllələri', 'flame', [-7.4, -6.0]),
-      landmark('maiden-tower', 'Maiden Tower', 'Qız Qalası', 'maiden', [-1.4, -4.4]),
+      landmark('flame-towers', 'Flame Towers', 'Alov Qüllələri', 'flame', [-8.4, -6.0]),
+      landmark('maiden-tower', 'Maiden Tower', 'Qız Qalası', 'maiden', [-2.0, -4.8]),
       landmark('heydar-aliyev', 'Heydar Aliyev Center', 'Heydər Əliyev Mərkəzi', 'heydar', [7.6, -5.4]),
     ],
     stations: [
@@ -196,7 +196,7 @@ const cities = [
   },
   {
     id: 'kuala-lumpur', name: 'Kuala Lumpur', local: 'Kuala Lumpur', country: 'malaysia', region: 'Malaysia',
-    lat: 3.14, lon: 101.69, board: [30, 24], ixpPos: [0.2, 0.4],
+    lat: 3.14, lon: 101.69, board: [30, 24], ixpPos: [0.2, -0.8],
     blurb: 'Twin towers, warm rain and a monorail.',
     landmarks: [
       landmark('petronas', 'Petronas Twin Towers', 'Menara Berkembar Petronas', 'petronas', [0.4, -6.4]),

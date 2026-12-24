@@ -4,19 +4,18 @@ import { Canary } from './bird.js'
 import { C, Kit, clamp01, daylight, lerp, scatter, seeded, settle } from './kit.js'
 import { Level, cableCurve, cableMesh } from './level.js'
 import { car, poplar, palm, tree } from './parts.js'
+import lahoreHouses from './houses/lahore.js'
+import abroadHouses from './houses/abroad.js'
+import lahoreLandmarks from './landmarks/lahore.js'
+import abroadLandmarks from './landmarks/abroad.js'
 import { THEMES } from './themes.js'
 
 const LANGUAGE = { pakistan: 'ur', azerbaijan: 'az', malaysia: 'ms' }
 const TREES = { tree, palm, poplar }
 const dimmed = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x7f8785 })
 
-const models = {
-  houses: () => Promise.all([import('./houses/lahore.js')]),
-  landmarks: () => Promise.all([import('./landmarks/lahore.js')]),
-}
-const load = async (loader) => Object.assign({}, ...(await loader()).map((m) => m.default))
-const HOUSES = await load(models.houses)
-const LANDMARKS = await load(models.landmarks)
+const HOUSES = { ...lahoreHouses, ...abroadHouses }
+const LANDMARKS = { ...lahoreLandmarks, ...abroadLandmarks }
 
 function exchange(kit) {
   kit.box(2.3, 0.08, 1.95, C.pavement)
@@ -63,8 +62,8 @@ export default class CityLevel extends Level {
         k.box(turn ? 0.05 : 0.45, 0.006, turn ? 0.45 : 0.05, 0xd9d6ca, x + (turn ? 0 : at), 0.02, z + (turn ? at : 0))
       }
     }
-    const span = theme.roadSpan ?? [-w / 2, w / 2]
-    this.lanes.forEach((z, i) => lane(span[1] - span[0], i ? 1.05 : 1.25, (span[0] + span[1]) / 2, z, false))
+    this.spans = theme.spans ?? this.lanes.map(() => [-w / 2, w / 2])
+    this.lanes.forEach((z, i) => lane(this.spans[i][1] - this.spans[i][0], i ? 1.05 : 1.25, (this.spans[i][0] + this.spans[i][1]) / 2, z, false))
     const [near, far] = theme.crossSpan ?? [this.lanes[0], d / 2]
     lane(far - near, 1.15, ix, (near + far) / 2, true)
     for (const x of theme.crossRoads ?? []) lane(d, 1.0, x, 0, true)
@@ -145,7 +144,7 @@ export default class CityLevel extends Level {
     const [ix] = this.city.ixpPos
     const clear = (x, z, size) => {
       if (Math.abs(x) > w / 2 - size - 0.1 || Math.abs(z) > d / 2 - size - 0.1) return false
-      if (this.lanes.some((l) => Math.abs(z - l) < 0.62 + size) && !(theme.roadSpan && (x < theme.roadSpan[0] || x > theme.roadSpan[1]))) return false
+      if (this.lanes.some((l, i) => Math.abs(z - l) < 0.62 + size && x > this.spans[i][0] - size && x < this.spans[i][1] + size)) return false
       if ((theme.crossRoads ?? []).some((c) => Math.abs(x - c) < 0.55 + size)) return false
       const [near] = theme.crossSpan ?? [this.lanes[0]]
       if (Math.abs(x - ix) < 0.65 + size && z > near - 0.6) return false
@@ -186,7 +185,7 @@ export default class CityLevel extends Level {
     const paints = [0xf1eee6, 0x3f7f93, 0x4f5b5e, 0xd9b04a, 0xe9ddc6]
     for (let i = 0; i < (theme.cars ?? 12); i++) {
       const lane = this.lanes[i % this.lanes.length]
-      const [a, b] = theme.roadSpan ?? [-w / 2, w / 2]
+      const [a, b] = this.spans[i % this.lanes.length]
       const side = i % 4 < 2 ? 1 : -1
       const x = lerp(a + 1, b - 1, r())
       if (Math.abs(x - ix) > 1.6) car(cars, x, lane - side * 0.24, side > 0 ? 0 : Math.PI, paints[i % paints.length])

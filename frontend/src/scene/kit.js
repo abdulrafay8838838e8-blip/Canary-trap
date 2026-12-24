@@ -135,6 +135,12 @@ export class Kit {
     return this.add(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), color, 0, y, 0)
   }
 
+  // A flat shape on a wall, sized as fractions of w and h. Used for views through windows.
+  slabWall(points, w, h, color, z) {
+    const s = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x * w, y * h)))
+    return this.add(new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }), color, 0, 0, z)
+  }
+
   tube(points, r, color, segments = 24, sides = 6, closed = false) {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => (p.isVector3 ? p : new THREE.Vector3(...p))), closed)
     return this.add(new THREE.TubeGeometry(curve, segments, r, sides, closed), color)

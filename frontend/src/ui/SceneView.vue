@@ -13,7 +13,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Engine } from '../scene/engine.js'
 import { keyOf } from '../scene/frames.js'
-import { advance } from '../sim.js'
+import { advance, startAttack } from '../sim.js'
 import { goTo, goUp, store } from '../store.js'
 
 const props = defineProps({ insets: { type: Object, required: true } })
@@ -102,7 +102,7 @@ onMounted(() => {
   raf = requestAnimationFrame(loop)
   if (import.meta.env.DEV) {
     window.__scene = {
-      engine, store,
+      engine, store, goTo, startAttack,
       hold: () => cancelAnimationFrame(raf),
       run: (seconds, fps = 20) => { for (let i = 0; i < seconds * fps; i++) step(1 / fps) },
     }

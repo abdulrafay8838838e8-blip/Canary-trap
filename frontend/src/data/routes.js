@@ -4,18 +4,18 @@ import { CITIES, NATIONAL_LINKS, getCity } from './network.js'
 // They follow the AAE-1 / SEA-ME-WE corridor and, over the Black Sea, the Caucasus Cable System.
 const ARABIAN_SEA = [
   [63.2, 22.6, 'under the Arabian Sea'], [60.2, 19.6], [56.2, 15.9], [51.5, 13.3, 'through the Gulf of Aden'],
-  [47.0, 12.1], [43.6, 12.35, 'past Bab-el-Mandeb'], [42.2, 14.4, 'up the Red Sea'], [39.6, 18.8], [37.0, 22.8],
+  [47.0, 12.1], [43.6, 12.35, 'past Bab-el-Mandeb'], [42.2, 14.4, 'along the Red Sea'], [39.6, 18.8], [37.0, 22.8],
   [34.9, 26.4], [33.4, 28.4], [32.55, 29.8, 'across Egypt'], [32.3, 31.3], [30.2, 32.9, 'under the Mediterranean'],
-  [26.6, 34.6], [24.1, 35.6, 'ashore in Greece'], [23.7, 38.0, 'overland through Europe'], [22.9, 40.6], [23.3, 42.7],
-  [26.3, 43.0], [28.2, 43.4, 'under the Black Sea'], [32.5, 43.3], [37.5, 42.9], [41.6, 42.15, 'ashore in Georgia'],
-  [44.8, 41.7, 'overland to Baku'], [47.3, 40.7], [49.87, 40.41],
+  [26.6, 34.6], [24.1, 35.6, 'through Greece'], [23.7, 38.0, 'overland through Europe'], [22.9, 40.6], [23.3, 42.7],
+  [26.3, 43.0], [28.2, 43.4, 'under the Black Sea'], [32.5, 43.3], [37.5, 42.9], [41.6, 42.15, 'across Georgia'],
+  [44.8, 41.7, 'overland through Azerbaijan'], [47.3, 40.7], [49.87, 40.41],
 ]
 const TO_MALAYSIA = [
   [70.8, 15.2], [73.6, 10.4], [76.8, 6.6, 'around the south of India'], [80.6, 5.0, 'past Sri Lanka'],
-  [86.0, 5.4, 'across the Indian Ocean'], [92.0, 6.2], [95.6, 6.4, 'into the Strait of Malacca'], [98.4, 5.0],
-  [100.2, 3.6], [101.3, 3.0, 'ashore in Malaysia'], [101.69, 3.14],
+  [86.0, 5.4, 'across the Indian Ocean'], [92.0, 6.2], [95.6, 6.4, 'through the Strait of Malacca'], [98.4, 5.0],
+  [100.2, 3.6], [101.3, 3.0, 'reaching the coast of Malaysia'], [101.69, 3.14],
 ]
-const KARACHI = [67.0, 24.79, 'leaving Karachi']
+const KARACHI = [67.0, 24.79, 'off the coast of Karachi']
 const reverse = (pts) => {
   // A note describes the leg after its point, so it moves back by one when the route is reversed.
   const out = [...pts].reverse().map(([lon, lat]) => [lon, lat])

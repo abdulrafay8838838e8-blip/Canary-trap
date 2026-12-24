@@ -88,6 +88,8 @@ export class SignLayer {
       s.py = (-v.y * 0.5 + 0.5) * height
       s.topY = s.data.top ? Math.min(s.py, (-w.copy(s.data.top).project(camera).y * 0.5 + 0.5) * height) : s.py
       s.off = v.z > 1 || s.px < area.l - 30 || s.px > area.r + 30 || s.py < area.t - 20 || s.py > area.b + 30
+        // On the globe, places on the far side are hidden.
+        || Boolean(s.data.normal && w.copy(camera.position).sub(s.data.pos).normalize().dot(s.data.normal) < 0.12)
     }
     if (relayout) {
       this.place(area)
