@@ -2,7 +2,7 @@
 
 A normal computer has no idea when an intruder is reading its files. A computer protected by Canary-Trap has a **decoy**: a fake secret, such as "Admin passwords 2026", that nobody has a reason to open. The moment someone does, the server records their IP address and alerts the admin.
 
-This repository is a redesigned copy of `Canary-trap`. The website is an interactive 3D model of Pakistan and the world. Pick two computers, press **Attack**, and see which one notices.
+The website is an interactive 3D model of Pakistan and the world. Pick two computers, press **Attack**, and see which one notices.
 
 ![The map](docs/map.jpg)
 
